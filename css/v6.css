@@ -418,3 +418,6 @@ body{overflow-x:clip}
 .stat{margin-bottom:13vw}
 .lanes{padding-top:1vw}
 @media (max-width:820px){.stat{margin-bottom:6vw}}
+
+/* home loads with the headline right under the nav: crop the empty top of the trail */
+@media (min-width:821px){.trail{margin-top:calc(96px - 14.931vw - min(2.402vw,46.3px)*var(--kn,1))}}
