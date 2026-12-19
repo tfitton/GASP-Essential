@@ -428,3 +428,13 @@ body{overflow-x:clip}
 @media (max-width:820px){.stat-ag{width:24vw;top:-11vw}}
 @media (min-width:821px){.phero .ph-a.tall{width:23vw;top:6.5vw;right:9vw}}
 @media (max-width:820px){.phero.nop .ph-a.tall{width:44vw;right:6vw}}
+
+/* lane photos: the person sits centred inside the resting shape; on hover the shape opens and the photo pushes in around the person */
+.frame{isolation:isolate}
+.note .duo{transform-origin:var(--zo,50% 50%);transition:transform .8s var(--ease)}
+.note .duo .c{transform-origin:var(--zo,50% 50%)}
+.note:hover .duo,.note:focus-visible .duo{transform:scale(var(--zoom,1.1))}
+.note:hover .c,.note:focus-visible .c{transform:scale(1.025)}
+.note:focus-visible .frame{border-radius:26px}
+.ln-studio{--zo:50% 100%;--zoom:1.07}.ln-workshop{--zo:50% 54%;--zoom:1.1}.ln-team{--zo:49% 52%;--zoom:1.15}
+@media (max-width:820px){.phero .ph-a.tall{width:50vw;right:5vw;bottom:5vw}}
