@@ -421,3 +421,10 @@ body{overflow-x:clip}
 
 /* home loads with the headline right under the nav: crop the empty top of the trail */
 @media (min-width:821px){.trail{margin-top:calc(96px - 14.931vw - min(2.402vw,46.3px)*var(--kn,1))}}
+
+/* art used once each: new photo crops and the agent on the stat card */
+.pos-desk img{object-position:16% 40%}.pos-apron img{object-position:50% 18%}.pos-maker img{object-position:50% 22%}
+.stat-ag{width:11vw;right:7vw;top:-5vw;--r:12deg}
+@media (max-width:820px){.stat-ag{width:24vw;top:-11vw}}
+@media (min-width:821px){.phero .ph-a.tall{width:23vw;top:6.5vw;right:9vw}}
+@media (max-width:820px){.phero.nop .ph-a.tall{width:44vw;right:6vw}}
