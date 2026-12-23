@@ -122,7 +122,7 @@ async function sendMail(lead) {
     `Source URL: ${lead.url || "n/a"}`,
     "",
     concept
-      ? "They asked for a free brand concept and were told no call is needed. Reply to this email to send it."
+      ? "They asked for a free brand concept and were told no call is needed (call times were offered as optional). Reply to this email to send it."
       : "They were offered times on the page (or the booking link). Reply to this email to reach them directly."
   ];
   const r = await fetch(`https://graph.microsoft.com/v1.0/users/${encodeURIComponent(from)}/sendMail`, {
@@ -163,7 +163,7 @@ module.exports = async (req, res) => {
   };
   if (!lead.name || !EMAIL.test(lead.email)) return res.status(400).json({ ok: false, error: "name_email" });
 
-  const concept = lead.page === "concept";  // the visitor was promised no call: no times, no booking link
+  const concept = lead.page === "concept";  // promised no call: the page shows the times as optional
   const ctx = {
     eventId: clean(b.event_id, 64) || crypto.randomUUID(),
     ip: clean(String(req.headers["x-forwarded-for"] || "").split(",")[0], 64),
@@ -171,7 +171,7 @@ module.exports = async (req, res) => {
     fbp: clean(b.fbp, 120), fbc: clean(b.fbc, 300), url: lead.url
   };
 
-  const [capi, mail, fleet, open] = await Promise.allSettled([sendCapi(lead, ctx), sendMail(lead), sendFleet(lead, ctx), concept ? [] : cal.slots()]);
+  const [capi, mail, fleet, open] = await Promise.allSettled([sendCapi(lead, ctx), sendMail(lead), sendFleet(lead, ctx), cal.slots()]);
   if (open.status === "rejected") console.error("lead slots failed:", open.reason && open.reason.message);
   const slots = open.status === "fulfilled" ? open.value : [];
   if (capi.status === "rejected") console.error("lead capi failed:", capi.reason && capi.reason.message);
@@ -183,7 +183,7 @@ module.exports = async (req, res) => {
   console[stored ? "log" : "error"](stored ? "LEAD" : "LEAD NOT IN FLEET", JSON.stringify({ ...lead, event_id: ctx.eventId,
     fleet: fleet.status === "rejected" ? String(fleet.reason && fleet.reason.message) : fleet.value,
     mail: mail.status === "rejected" ? String(mail.reason && mail.reason.message) : mail.value }));
-  if (concept) return delivered ? res.status(200).json({ ok: true }) : res.status(502).json({ ok: false, error: "deliver" });
+  if (concept && !delivered) return res.status(502).json({ ok: false, error: "deliver" });  // a booking link is no substitute for the concept
   if (!delivered && !booking_url &&!slots.length) return res.status(502).json({ ok: false, error: "deliver" });
   if (!slots.length) return res.status(200).json({ ok: true, booking_url });
   const book_token = cal.sign({ n: lead.name, e: lead.email, c: lead.company, s: lead.size, p: lead.page, id: ctx.eventId });
