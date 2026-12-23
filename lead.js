@@ -18,7 +18,8 @@
   // X event ids from Events Manager > Add event (install with pixel AND Conversion API, so both halves share the event); empty = not fired
   const X_LEAD = "", X_QUALIFIED = "";
   const twclid = qs.get("twclid") || cookie("gasp_twclid");
-  let page = form.dataset.page || "site";  // "book" while a visitor is booking a call from the concept page
+  const landed = form.dataset.page || "site";  // what the ad reports count, whichever way the form is used
+  let page = landed;  // "book" while a visitor is booking a call from the concept page
 
   form.querySelectorAll("[required]").forEach(el => {
     el.setAttribute("aria-describedby", "lead-msg");
@@ -33,7 +34,7 @@
     const c = el("div", "ctas"); c.appendChild(a); return c;
   };
   // times show in the visitor's own time zone, always labelled
-  const zone = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || "America/Chicago"; } catch (_) { return "America/Chicago"; } })();
+  const zone = (() => { try { const z = Intl.DateTimeFormat().resolvedOptions().timeZone; new Intl.DateTimeFormat("en-US", { timeZone: z }); return z || "America/Chicago"; } catch (_) { return "America/Chicago"; } })();
   const TZ = { timeZone: zone };
   const dayKey = new Intl.DateTimeFormat("en-US", { ...TZ, weekday: "short", month: "short", day: "numeric" });
   const dayTab = new Intl.DateTimeFormat("en-US", { ...TZ, weekday: "short" });
@@ -158,13 +159,19 @@
   }
 
   const done = async (f, j) => {
-    if (chosen && j.book_token) {  // the time was picked before the form was sent: book it now
-      const at = chosen; say("Booking…");
-      const r = await reserve(j.book_token, at);
+    if (chosen) {  // the time was picked before the form was sent: book it now
+      const at = chosen; say("Booking…"); j.booking_url = /^https:\/\//i.test(j.booking_url || "") ? j.booking_url : null;
+      const r = j.book_token ? await reserve(j.book_token, at) : { ok: false, slots: [] };
       const ok = el("div", "ok"); ok.tabIndex = -1;
       form.classList.add("done"); form.prepend(ok);
       if (r.ok) return booked(ok, f, at);
       if (r.taken && r.slots.length) j.slots = r.slots;
+      if (!j.book_token || !(j.slots || []).length) {
+        ok.appendChild(el("h3", "", `${when(at)} didn't book.`)); ok.focus();
+        if (j.booking_url) { ok.appendChild(openLink(j.booking_url)); say("Pick it on the calendar instead.", true); }
+        else say("We have your details and will email you to set a time.", true);
+        return;
+      }
       picker(ok, f, j); ok.focus();
       say(r.taken ? "That time just went. Pick another." : "That didn't book. Try another time.", true);
       return;
@@ -205,7 +212,7 @@
     try {
       const r = await fetch("/api/lead", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...f, event_id, fbp: cookie("_fbp"), fbc, twclid, page, url: location.href, t: Math.round(performance.now() - t0) })
+        body: JSON.stringify({ ...f, event_id, fbp: cookie("_fbp"), fbc, twclid, page, landed, url: location.href, t: Math.round(performance.now() - t0) })
       });
       j = await r.json().catch(() => ({}));
       if (!r.ok || !j.ok) throw new Error(j.error || "send");
@@ -217,8 +224,8 @@
     // sent: everything below is presentation and tracking, never an error state
     try {
       if (window.fbq) {
-        fbq("track", "Lead", { content_name: page }, { eventID: event_id });
-        if (QUALIFIED.includes(f.size)) fbq("trackCustom", "QualifiedLead", { content_name: page }, { eventID: event_id + "-q" });
+        fbq("track", "Lead", { content_name: landed }, { eventID: event_id });
+        if (QUALIFIED.includes(f.size)) fbq("trackCustom", "QualifiedLead", { content_name: landed }, { eventID: event_id + "-q" });
       }
     } catch (_) {}
     try { if (window.lintrk) lintrk("track", { conversion_id: 30134252 }); } catch (_) {}
