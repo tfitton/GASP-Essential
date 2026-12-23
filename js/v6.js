@@ -5,8 +5,8 @@
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const nav = $('#nav'), menu = $('.menu'), sheet = $('#menu-sheet');
 
-  /* Halyard comes from the Adobe Fonts kit; if it does not arrive, tune the fallback so nothing overflows */
-  const adobe = () => [...document.fonts].some(f => /halyard/.test(f.family) && f.status !== 'error');
+  /* Neue Haas Grotesk (Halyard on the concept page) comes from the Adobe Fonts kit; if it does not arrive, tune the fallback so nothing overflows */
+  const adobe = () => [...document.fonts].some(f => /halyard|haas/.test(f.family) && f.status !== 'error');
   const tune = () => document.documentElement.classList.toggle('no-adobe', !adobe());
   if (document.fonts) { tune(); document.fonts.ready.then(() => { tune(); requestAnimationFrame(measure); }); }
 
