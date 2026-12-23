@@ -142,7 +142,7 @@
       form.querySelector(".pick")?.remove();
       [head, label, nos, swap].forEach((n, i) => { n.textContent = on ? ["Pick a time to talk", "Book my call", "15 minutes. Free. The invite comes by email.", "Just send me the free concept"][i] : was[i]; });
       if (!on) return;
-      const box = el("div", "pick"); box.appendChild(el("p", "tz", "Checking the calendar…")); head.after(box);
+      const box = el("div", "pick"); box.appendChild(el("p", "tz", "Checking the calendar…")); swap.after(box);
       const slots = await loadTimes();
       if (!box.isConnected) return;
       if (slots.length) box.replaceChildren(openTimes(slots, d => { chosen = d; label.textContent = `Book ${when(d)}`; say(""); }));
