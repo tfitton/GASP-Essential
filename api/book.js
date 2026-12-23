@@ -6,7 +6,12 @@ const cal = require("./_cal");
 const ALLOWED = /^https:\/\/(www\.)?gaspessential\.com$|^https:\/\/gasp-essential-[a-z0-9-]+\.vercel\.app$|^http:\/\/localhost(:\d+)?$/i;
 
 module.exports = async (req, res) => {
-  if (req.method !== "POST") { res.setHeader("Allow", "POST"); return res.status(405).json({ ok: false }); }
+  if (req.method === "GET") {  // open times only, so the page can show them before anyone types
+    const slots = await cal.slots().catch(e => { console.error("open times failed:", e.message); return []; });
+    res.setHeader("Cache-Control", slots.length ? "public, max-age=0, s-maxage=60" : "no-store");
+    return res.status(200).json({ ok: true, slots });
+  }
+  if (req.method !== "POST") { res.setHeader("Allow", "GET, POST"); return res.status(405).json({ ok: false }); }
   const origin = String(req.headers.origin || "");
   if (!ALLOWED.test(origin)) return res.status(403).json({ ok: false });  // browsers always send Origin on a POST; none means a script
   let b;

@@ -13,7 +13,8 @@ const CALL = 15;                       // every call is 15 minutes
 const isAudit = lead => lead.p === "audit"; // /audit books a lead response audit; every other page a discovery call
 const OPEN = 9 * 60, LAST = 16 * 60 + 30; // first and last start, Central
 const DAYS = 5, NOTICE = 120;          // next 5 business days, at least 2 hours out
-const TTL = 60 * 60;                   // a booking token lives an hour
+const CLOSED = ["12-25", "01-01"];     // never offered, even when the calendar looks free
+const TTL = 60 * 60;                  // a booking token lives an hour
 
 const ready = () => !!(env("MS_TENANT_ID") && env("MS_CLIENT_ID") && env("MS_CLIENT_SECRET") && env("LEAD_MAILBOX"));
 
@@ -33,7 +34,7 @@ function local(t) {
   const p = Object.fromEntries(fmt.formatToParts(t).map(x => [x.type, x.value]));
   return { wd: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].indexOf(p.weekday) + 1, min: +p.hour * 60 + +p.minute, day: `${p.year}-${p.month}-${p.day}` };
 }
-const bookable = t => { const l = local(t); return l.wd <= 5 && l.min >= OPEN && l.min <= LAST; };
+const bookable = t => { const l = local(t); return l.wd <= 5 && l.min >= OPEN && l.min <= LAST && !CLOSED.includes(l.day.slice(5)); };
 
 // availabilityView: one char per STEP minutes from start, "0" = free. Returns ISO starts, first DAYS business days.
 function pick(view, start, now) {

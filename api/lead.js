@@ -66,7 +66,7 @@ async function sendCapi(lead, ctx) {
     action_source: "website",
     event_source_url: ctx.url || undefined,
     user_data,
-    custom_data: { content_name: lead.page || "site", team_size: lead.size || undefined, pain: lead.pain || undefined }
+    custom_data: { content_name: ctx.landed || lead.page || "site", team_size: lead.size || undefined, pain: lead.pain || undefined }
   };
   const data = [{ ...base, event_name: "Lead", event_id: ctx.eventId }];
   if (QUALIFIED.includes(lead.size)) data.push({ ...base, event_name: "QualifiedLead", event_id: ctx.eventId + "-q" });
@@ -122,7 +122,7 @@ async function sendMail(lead) {
     `Source URL: ${lead.url || "n/a"}`,
     "",
     concept
-      ? "They asked for a free brand concept and were told no call is needed. Reply to this email to send it."
+      ? "They asked for a free brand concept and were told no call is needed (call times were offered as optional). Reply to this email to send it."
       : "They were offered times on the page (or the booking link). Reply to this email to reach them directly."
   ];
   const r = await fetch(`https://graph.microsoft.com/v1.0/users/${encodeURIComponent(from)}/sendMail`, {
@@ -130,7 +130,7 @@ async function sendMail(lead) {
     headers: { Authorization: `Bearer ${access_token}`, "Content-Type": "application/json" },
     body: JSON.stringify({
       message: {
-        subject: `${concept ? "Free concept request" : qualified ?"New lead" : "New lead (outside ICP)"}: ${lead.company || lead.name} · ${lead.page || "site"}`,
+        subject: `${concept ? "Free concept request" : qualified || !lead.size ? "New lead" : "New lead (outside ICP)"}: ${lead.company || lead.name} · ${lead.page || "site"}`,
         body: { contentType: "Text", content: lines.join("\n") },
         toRecipients: [{ emailAddress: { address: env("LEAD_TO") || from } }],
         replyTo: [{ emailAddress: { address: lead.email, name: lead.name } }]
@@ -163,15 +163,17 @@ module.exports = async (req, res) => {
   };
   if (!lead.name || !EMAIL.test(lead.email)) return res.status(400).json({ ok: false, error: "name_email" });
 
-  const concept = lead.page === "concept";  // the visitor was promised no call: no times, no booking link
+  const concept = lead.page === "concept";  // promised no call: the page shows the times as optional
   const ctx = {
     eventId: clean(b.event_id, 64) || crypto.randomUUID(),
     ip: clean(String(req.headers["x-forwarded-for"] || "").split(",")[0], 64),
     ua: clean(req.headers["user-agent"], 400),
-    fbp: clean(b.fbp, 120), fbc: clean(b.fbc, 300), url: lead.url
+    fbp: clean(b.fbp, 120), fbc: clean(b.fbc, 300), url: lead.url, landed: clean(b.landed, 40)
   };
+  // a concept request never waits long on the calendar: its times are only an extra
+  const times = concept ? Promise.race([cal.slots(), new Promise(r => setTimeout(r, 2500, []))]) : cal.slots();
 
-  const [capi, mail, fleet, open] = await Promise.allSettled([sendCapi(lead, ctx), sendMail(lead), sendFleet(lead, ctx), concept ? [] : cal.slots()]);
+  const [capi, mail, fleet, open] = await Promise.allSettled([sendCapi(lead, ctx), sendMail(lead), sendFleet(lead, ctx), times]);
   if (open.status === "rejected") console.error("lead slots failed:", open.reason && open.reason.message);
   const slots = open.status === "fulfilled" ? open.value : [];
   if (capi.status === "rejected") console.error("lead capi failed:", capi.reason && capi.reason.message);
@@ -183,9 +185,10 @@ module.exports = async (req, res) => {
   console[stored ? "log" : "error"](stored ? "LEAD" : "LEAD NOT IN FLEET", JSON.stringify({ ...lead, event_id: ctx.eventId,
     fleet: fleet.status === "rejected" ? String(fleet.reason && fleet.reason.message) : fleet.value,
     mail: mail.status === "rejected" ? String(mail.reason && mail.reason.message) : mail.value }));
-  if (concept) return delivered ? res.status(200).json({ ok: true }) : res.status(502).json({ ok: false, error: "deliver" });
+  if (concept && !delivered) return res.status(502).json({ ok: false, error: "deliver" });  // a booking link is no substitute for the concept
   if (!delivered && !booking_url &&!slots.length) return res.status(502).json({ ok: false, error: "deliver" });
-  if (!slots.length) return res.status(200).json({ ok: true, booking_url });
-  const book_token = cal.sign({ n: lead.name, e: lead.email, c: lead.company, s: lead.size, p: lead.page, id: ctx.eventId });
+  // signed even when the times didn't load, so a time picked before the form was sent can still be booked
+  const book_token = cal.ready() ? cal.sign({ n: lead.name, e: lead.email, c: lead.company, s: lead.size, p: lead.page, id: ctx.eventId }) : undefined;
+  if (!slots.length) return res.status(200).json({ ok: true, booking_url, book_token });
   return res.status(200).json({ ok: true, booking_url, slots, book_token });
 };
