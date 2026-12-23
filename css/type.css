@@ -6,7 +6,9 @@
 .mega{line-height:.86}.ln{padding-top:.1em;margin-top:-.1em}
 
 /* the dotted word: the real letters, seen through a dither that thins toward the baseline */
-.dz,.display .u{--dot:3px;--dot:max(2px,round(.0227em,1px));display:inline-block;padding:.1em .07em .24em 0;margin:-.1em -.07em -.24em 0;-webkit-mask:url(../img/v6/dots.png) 0 0/calc(var(--dot)*8) calc(var(--dot)*56) repeat-x;mask:url(../img/v6/dots.png) 0 0/calc(var(--dot)*8) calc(var(--dot)*56) repeat-x}
+.dz,.display .u{--dot:1.5px;--dot:max(1px,round(.0113em,1px));display:inline-block;padding:.1em .07em .24em 0;margin:-.1em -.07em -.24em 0;-webkit-mask:url(../img/v6/dots-fine.png) 0 0/calc(var(--dot)*8) calc(var(--dot)*56) repeat-x;mask:url(../img/v6/dots-fine.png) 0 0/calc(var(--dot)*8) calc(var(--dot)*112) repeat-x;image-rendering:pixelated}
+@media (min-resolution:1.5dppx){.dz,.display .u{--dot:max(1px,round(.0113em,.5px))}}
+@media (min-resolution:2.5dppx){.dz,.display .u{--dot:max(.6667px,round(.0113em,.3333px))}}
 .hy{display:inline-block;width:.5em;height:.5em;vertical-align:.31em;margin:0 .035em 0 .075em;color:var(--or);overflow:visible;transition:rotate .9s var(--ease)}
 .gap{font-size:0}
 .js .ln .hy{animation:turn 2.2s cubic-bezier(.16,1,.3,1) .3s backwards}@keyframes turn{from{rotate:-450deg}}
