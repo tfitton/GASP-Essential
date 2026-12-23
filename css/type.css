@@ -20,4 +20,5 @@
 @media (min-width:821px){.lock{--k:.86;margin-top:1.2vw}}
 @media (max-width:820px){.lock{--k:1.06}}
 .ticks li,.num span,.plabel,.legalcopy h2{letter-spacing:-.012em;word-spacing:.06em}.legalcopy h2{font-weight:700;letter-spacing:-.035em;word-spacing:.08em}
-.rb-t{font-size:36px;font-weight:700;letter-spacing:-.03em;word-spacing:.08em}
+/* the 2x panel now follows the rungs directly */
+.stat{margin-top:9vw}@media (max-width:820px){.stat{margin-top:22vw}}
