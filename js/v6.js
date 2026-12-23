@@ -47,7 +47,7 @@
   /* numbers count up once */
   const runCount = el => {
     const to = +el.dataset.count, suf = el.dataset.suf || '', t0 = performance.now(), dur = calm.matches ? 0 : 1400;
-    const step = now => { const k = dur ? Math.min(1, (now - t0) / dur) : 1; el.textContent = Math.round(to * (1 - Math.pow(1 - k, 3))) + suf; if (k < 1) requestAnimationFrame(step); };
+    const step = now => { const k = dur ? Math.max(0, Math.min(1, (now - t0) / dur)) : 1; el.textContent = Math.round(to * (1 - Math.pow(1 - k, 3))) + suf; if (k < 1) requestAnimationFrame(step); };
     requestAnimationFrame(step);
   };
   if ('IntersectionObserver' in window) {
