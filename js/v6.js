@@ -17,7 +17,7 @@
   const name = clean(q.get('name')), co = clean(q.get('co'));
   const hi = $('#hi');
   if (hi && !bad(name)) {
-    hi.textContent = `${name}, embrace`;
+    hi.textContent = `${name}, we trained in`;
     hi.closest('h1').style.setProperty('--kn', Math.min(1, 12.5 / hi.textContent.length).toFixed(3));
   }
   const who = $('#closeq [data-co]');

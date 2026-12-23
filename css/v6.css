@@ -438,3 +438,8 @@ body{overflow-x:clip}
 .note:focus-visible .frame{border-radius:26px}
 .ln-studio{--zo:50% 100%;--zoom:1.07}.ln-workshop{--zo:50% 54%;--zoom:1.1}.ln-team{--zo:49% 52%;--zoom:1.15}
 @media (max-width:820px){.phero .ph-a.tall{width:50vw;right:5vw;bottom:5vw}}
+/* home: pro sports proof band */
+.nb{white-space:nowrap}
+.pro-row{display:flex;justify-content:space-between;align-items:flex-end;gap:32px;margin-top:clamp(28px,3.4vw,56px)}
+.pro-row p{font:500 clamp(18px,1.75vw,32px)/1.18 var(--disp);letter-spacing:-.02em;max-width:22em;margin:0}
+@media (max-width:820px){.pro-row{flex-direction:column;align-items:flex-start;gap:22px}}

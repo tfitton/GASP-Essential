@@ -111,22 +111,26 @@ async function sendMail(lead) {
   if (!tr.ok) throw new Error(`token ${tr.status}`);
   const { access_token } = await tr.json();
   const qualified = QUALIFIED.includes(lead.size);
+  const concept = lead.page === "concept";
   const lines = [
     `${lead.name} · ${lead.company}`,
     `${lead.email}${lead.phone ? " · " + lead.phone : ""}`,
+    ...(lead.website ? [`Website: ${lead.website}`] : []),
     `Team size: ${lead.size || "n/a"}${qualified ? " (in ICP)" : ""}`,
     `Where they want to start: ${lead.pain || "n/a"}`,
     `Page: ${lead.page || "site"}`,
     `Source URL: ${lead.url || "n/a"}`,
     "",
-    "They were offered times on the page (or the booking link). Reply to this email to reach them directly."
+    concept
+      ? "They asked for a free brand concept and were told no call is needed. Reply to this email to send it."
+      : "They were offered times on the page (or the booking link). Reply to this email to reach them directly."
   ];
   const r = await fetch(`https://graph.microsoft.com/v1.0/users/${encodeURIComponent(from)}/sendMail`, {
     method: "POST",
     headers: { Authorization: `Bearer ${access_token}`, "Content-Type": "application/json" },
     body: JSON.stringify({
       message: {
-        subject: `${qualified ? "New lead" : "New lead (outside ICP)"}: ${lead.company || lead.name} · ${lead.page || "site"}`,
+        subject: `${concept ? "Free concept request" : qualified ?"New lead" : "New lead (outside ICP)"}: ${lead.company || lead.name} · ${lead.page || "site"}`,
         body: { contentType: "Text", content: lines.join("\n") },
         toRecipients: [{ emailAddress: { address: env("LEAD_TO") || from } }],
         replyTo: [{ emailAddress: { address: lead.email, name: lead.name } }]
@@ -154,11 +158,12 @@ module.exports = async (req, res) => {
 
   const lead = {
     name: clean(b.name, 80), email: clean(b.email, 120).toLowerCase(), phone: clean(b.phone, 30),
-    company: clean(b.company, 120), size: clean(b.size, 10), pain: clean(b.pain, 40), page: clean(b.page, 40), url: clean(b.url, 300),
+    company: clean(b.company, 120), size: clean(b.size, 10), pain: clean(b.pain, 40), website: clean(b.website, 200), page: clean(b.page, 40), url: clean(b.url, 300),
     twclid: clean(b.twclid, 200).replace(/[^A-Za-z0-9_-]/g, "")  // X click id (2026-10-27): the fleet sends it to X's Conversion API
   };
   if (!lead.name || !EMAIL.test(lead.email)) return res.status(400).json({ ok: false, error: "name_email" });
 
+  const concept = lead.page === "concept";  // the visitor was promised no call: no times, no booking link
   const ctx = {
     eventId: clean(b.event_id, 64) || crypto.randomUUID(),
     ip: clean(String(req.headers["x-forwarded-for"] || "").split(",")[0], 64),
@@ -166,7 +171,7 @@ module.exports = async (req, res) => {
     fbp: clean(b.fbp, 120), fbc: clean(b.fbc, 300), url: lead.url
   };
 
-  const [capi, mail, fleet, open] = await Promise.allSettled([sendCapi(lead, ctx), sendMail(lead), sendFleet(lead, ctx), cal.slots()]);
+  const [capi, mail, fleet, open] = await Promise.allSettled([sendCapi(lead, ctx), sendMail(lead), sendFleet(lead, ctx), concept ? [] : cal.slots()]);
   if (open.status === "rejected") console.error("lead slots failed:", open.reason && open.reason.message);
   const slots = open.status === "fulfilled" ? open.value : [];
   if (capi.status === "rejected") console.error("lead capi failed:", capi.reason && capi.reason.message);
@@ -178,7 +183,8 @@ module.exports = async (req, res) => {
   console[stored ? "log" : "error"](stored ? "LEAD" : "LEAD NOT IN FLEET", JSON.stringify({ ...lead, event_id: ctx.eventId,
     fleet: fleet.status === "rejected" ? String(fleet.reason && fleet.reason.message) : fleet.value,
     mail: mail.status === "rejected" ? String(mail.reason && mail.reason.message) : mail.value }));
-  if (!delivered && !booking_url && !slots.length) return res.status(502).json({ ok: false, error: "deliver" });
+  if (concept) return delivered ? res.status(200).json({ ok: true }) : res.status(502).json({ ok: false, error: "deliver" });
+  if (!delivered && !booking_url &&!slots.length) return res.status(502).json({ ok: false, error: "deliver" });
   if (!slots.length) return res.status(200).json({ ok: true, booking_url });
   const book_token = cal.sign({ n: lead.name, e: lead.email, c: lead.company, s: lead.size, p: lead.page, id: ctx.eventId });
   return res.status(200).json({ ok: true, booking_url, slots, book_token });

@@ -99,6 +99,12 @@
 
   const done = (f, j) => {
     form.classList.add("done"); say("");
+    if (page === "concept") {  // the ad promises no call, so no time picker here
+      const ok = el("div", "ok"); ok.tabIndex = -1; ok.setAttribute("role", "status");
+      ok.append(el("h3", "", "Got it."), el("p", "", `Your concept will come to ${f.email}. No call needed.`));
+      form.prepend(ok); ok.focus({ preventScroll: false });
+      return;
+    }
     const ok = el("div", "ok"); ok.tabIndex = -1;  // #lead-msg is the live region; the picker would re-announce on every day change
     const booking = /^https:\/\//i.test(j.booking_url || "") ? j.booking_url : null;
     j.booking_url = booking;
@@ -135,7 +141,7 @@
       if (!r.ok || !j.ok) throw new Error(j.error || "send");
     } catch (err) {
       btn.disabled = false;
-      say("That didn't go through. Email tyler.fitton@gaspessential.com and I'll book you myself.", true);
+      say("That didn't go through. Email tyler.fitton@gaspessential.com and I'll " + (page === "concept" ? "start your concept." : "book you myself."), true);
       return;
     }
     // sent: everything below is presentation and tracking, never an error state
