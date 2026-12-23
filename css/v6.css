@@ -16,7 +16,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 h2.display{font-size:calc(clamp(40px,6.6vw,124px)*var(--k,1))}
 .mega,h2.display.mega{font-size:calc(clamp(52px,11.2vw,216px)*var(--k,1)*var(--kn,1))}
 .bg-sun{background:var(--sun)}.bg-cob{background:var(--cob)}.bg-lil{background:var(--lil)}.bg-pink{background:var(--pink)}.bg-or{background:var(--or)}.bg-paper2{background:var(--white)}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.js .ln>span{transform:none!important}}
 
 /* underline that draws itself */
 .u{position:relative;display:inline-block;white-space:nowrap;isolation:isolate}
