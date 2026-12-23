@@ -61,10 +61,10 @@
 
   const field = $('form.lead [name=company]');
   const co = (new URLSearchParams(location.search).get('co') || '').replace(/[<>{}$]/g, '').replace(/\s+/g, ' ').trim().slice(0, 40);
-  const start = co && !/company/i.test(co) ? co : DEFAULT;
+  const start = co && !/^(your )?company( name)?$/i.test(co) ? co : DEFAULT;
   draw(start, true); paint(start);
   if (field) field.addEventListener('input', () => { const v = field.value.trim() || start; draw(v); paint(v); });
 
   const range = $('#ba-range'), ba = $('.ba');
-  if (range) { const set = () => ba.style.setProperty('--x', range.value + '%'); range.addEventListener('input', set); set(); }
+  if (range) { const set = () => { ba.style.setProperty('--x', range.value + '%'); range.setAttribute('aria-valuetext', `${100 - range.value}% designed`); }; range.addEventListener('input', set); set(); }
 })();
